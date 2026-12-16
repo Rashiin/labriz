@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fdcff">
+<title>Labriz | Pour to the line, win a discount</title>
+<meta name="description" content="A thirty-second pouring game for drinks brands. Hold to pour, let go at the line, take a discount code home.">
+<meta property="og:title" content="Labriz, a pouring game"><meta property="og:description" content="Hold to pour. Let go at the line. Win a discount."><meta property="og:type" content="website"><meta property="og:url" content="https://rashiin.github.io/labriz/"><meta property="og:image" content="https://rashiin.github.io/labriz/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%238fdcff'/><path d='M8 6l2 20h12l2-20z' fill='%23fff'/><path d='M8.7 13l1.3 13h12l1.3-13z' fill='%23ff7a00'/></svg>">
+<link rel="preload" href="fonts/bagel-fat-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game" tabindex="0">
+  <div class="say" id="say"><h1 id="title"></h1><p id="how"></p></div>
+  <canvas id="c" aria-hidden="true"></canvas>
+  <header><strong id="brand" dir="auto"></strong><div><button id="sound" type="button"></button><button id="lang" type="button"></button></div></header>
+  <footer><ol id="row"></ol><button id="make" type="button"></button></footer>
+  <section id="end" hidden></section>
+  <p class="sr" id="live" role="status"></p>
+</main>
+<dialog id="sheet"></dialog>
+<script type="module" src="game.js"></script>
+</body>
+</html>
