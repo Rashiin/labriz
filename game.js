@@ -32,23 +32,23 @@ for (const g of GLASS) { let v = 0; for (let i = 0; i < 100; i++) v += g.f((i + 
 const FALL = 5.2; // stream speed, in glass heights a second
 
 /* ---------- state ---------- */
-const S = { mode: 'play', n: 0, lv: 0, line: 0.7, hold: false, poured: false, stream: null, flow: 0, wait: 0, gx: 0, gv: 0, out: 0, res: [], fill: 0, fillT: 0, spill: 0, puddle: 0, said: true, t: 0 };
+const S = { mode: 'play', n: 0, lv: 0, time: 0, line: 0.7, hold: false, poured: false, stream: null, flow: 0, wait: 0, gx: 0, gv: 0, out: 0, res: [], fill: 0, fillT: 0, spill: 0, puddle: 0, said: true, t: 0 };
 const N = 36, hgt = new Float32Array(N), vel = new Float32Array(N); let drops = [], bubs = [], W = 1, H = 1, gh = 300, cx = 0, by = 0, top = 0;
 const G = () => GLASS[S.n], pickLine = () => { const [a, b] = G().line; S.line = a + Math.random() * (b - a); };
 const sum = () => S.res.reduce((a, r) => a + r.p, 0);
 
 function press() { if (S.mode !== 'play' || S.hold || S.poured || S.wait || Math.abs(S.gx) > W * 0.06) return; S.hold = true; if (!S.stream) S.stream = { head: 0, tail: 0, open: true }; else { S.stream.open = true; S.stream.tail = 0; } if (!S.started) { S.started = true; } say('', ''); sound(true); }
 function release() { if (!S.hold) return; S.hold = false; if (S.stream) S.stream.open = false; sound(false); }
-/* the glass is judged once the last of the stream has landed; a slip of the finger under a twentieth of a glass does not count */
+/* the glass is judged once the last of the stream has landed; a slip of the finger, under a third of a second of pouring, does not count */
 function judge() {
   S.poured = true; const g = G(), err = (S.lv - S.line) * g.h, a = Math.abs(err), sp = S.spill > 0; let p = sp ? 0 : a < 0.013 ? 100 : clamp(Math.round(99 - (a - 0.013) * 480), 0, 99);
   const k = sp ? 'spill' : p === 100 ? 'perfect' : p >= 80 ? 'close' : p >= 50 ? 'good' : err < 0 ? 'short' : 'over';
   S.res.push({ p, lv: Math.min(S.lv, 1), line: S.line }); S.word = k; say(w()[k], w().pts(num(p))); $('live').textContent = `${w()[k]}. ${w().pts(num(p))}.`; row(); S.wait = 1.25; S.pop = 1;
   if (k === 'perfect') { chime(); for (let i = 0; i < (calm ? 0 : 34); i++) drops.push({ x: cx + (Math.random() - 0.5) * gh * 0.5, y: yOf(S.lv), vx: (Math.random() - 0.5) * gh * 2, vy: -gh * (1 + Math.random() * 1.6), r: gh * (0.008 + Math.random() * 0.022) }); navigator.vibrate?.([18, 40, 18]); } else navigator.vibrate?.(sp ? 120 : 14);
 }
-function next() { if (S.res.length === 5) return finish(); S.n++; S.lv = 0; S.poured = false; S.spill = 0; S.puddle = 0; S.stream = null; hgt.fill(0); vel.fill(0); bubs = []; pickLine(); row(); S.gx = calm ? 0 : W * 0.75; S.gv = 0; say(w().glass(num(S.n + 1)), ''); $('live').textContent = w().glass(num(S.n + 1)); }
+function next() { if (S.res.length === 5) return finish(); S.n++; S.lv = S.time = 0; S.poured = false; S.spill = 0; S.puddle = 0; S.stream = null; hgt.fill(0); vel.fill(0); bubs = []; pickLine(); row(); S.gx = calm ? 0 : W * 0.75; S.gv = 0; say(w().glass(num(S.n + 1)), ''); $('live').textContent = w().glass(num(S.n + 1)); }
 function finish() { S.mode = 'end'; S.fillT = 1; if (calm) S.fill = 1; paint(); end(); document.body.classList.add('ended'); if (document.body.classList.contains('keys')) setTimeout(() => $('end').querySelector('.full').focus({ preventScroll: true }), 60); }
-function start() { Object.assign(S, { mode: 'play', n: 0, lv: 0, hold: false, poured: false, stream: null, wait: 0, gx: calm ? 0 : W * 0.75, gv: 0, res: [], fillT: 0, spill: 0, puddle: 0 }); if (calm) S.fill = 0; hgt.fill(0); vel.fill(0); drops = []; bubs = []; document.body.classList.remove('ended'); $('end').hidden = true; pickLine(); paint(); intro(); row(); $('game').focus({ preventScroll: true }); }
+function start() { Object.assign(S, { mode: 'play', n: 0, lv: 0, time: 0, hold: false, poured: false, stream: null, wait: 0, gx: calm ? 0 : W * 0.75, gv: 0, res: [], fillT: 0, spill: 0, puddle: 0 }); if (calm) S.fill = 0; hgt.fill(0); vel.fill(0); drops = []; bubs = []; document.body.classList.remove('ended'); $('end').hidden = true; pickLine(); paint(); intro(); row(); $('game').focus({ preventScroll: true }); }
 
 /* ---------- words on screen ---------- */
 let said = ['', '']; function say(a, b) { said = [a, b]; $('title').textContent = a; $('how').textContent = b; fit(); $('say').classList.toggle('gone', !a); $('say').classList.toggle('word', S.poured && !!a); }
@@ -102,10 +102,11 @@ function step(dt) {
   if (leaving) { S.gv -= W * 14 * dt; S.gx += S.gv * dt; } else if (S.gx || S.gv) { const a = -S.gx * 90 - S.gv * 15; S.gv += a * dt; S.gx += S.gv * dt; for (let i = 0; i < N; i++) vel[i] += (i / (N - 1) - 0.5) * a * dt * 0.16; if (Math.abs(S.gx) < 0.3 && Math.abs(S.gv) < 2) S.gx = S.gv = 0; }
   if (S.wait > 0) { S.wait -= dt; if (S.wait <= 0) { S.wait = 0; next(); } }
   const s = S.stream, g = G(); let hit = false;
-  if (s) { s.head += FALL * gh * dt; if (!s.open) s.tail += FALL * gh * dt; const dist = yOf(Math.min(S.lv, 1)) - top; hit = s.head >= dist && s.tail < dist; if (s.tail >= dist && !s.open) { S.stream = null; if (!S.poured && S.mode === 'play') { if (S.lv > 0.05) S.settle = 0.22; } } }
+  if (s) { s.head += FALL * gh * dt; if (!s.open) s.tail += FALL * gh * dt; const dist = yOf(Math.min(S.lv, 1)) - top; hit = s.head >= dist && s.tail < dist; if (s.tail >= dist && !s.open) { S.stream = null; if (!S.poured && S.mode === 'play') { if (S.time > 0.35) S.settle = 0.22; } } }
   if (S.settle > 0 && !S.hold) { S.settle -= dt; if (S.settle <= 0) judge(); } else if (S.hold) S.settle = 0;
   S.flow += ((hit ? 1 : 0) - S.flow) * Math.min(1, dt * 14);
   if (hit) {
+    S.time += dt;
     const a = g.f(clamp(S.lv, 0, 1)) ** 2; if (S.lv < 1) S.lv = Math.min(1, S.lv + g.q / a * dt);
     if (S.lv >= 1) { S.spill += dt; S.puddle = Math.min(1, S.puddle + dt * 0.9); if (!calm || Math.random() < 0.3) for (const d of [-1, 1]) if (Math.random() < 0.5) drops.push({ x: cx + S.gx + d * wOf(1), y: yOf(1), vx: d * gh * (0.02 + Math.random() * 0.16), vy: -gh * Math.random() * 0.4, r: gh * (0.01 + Math.random() * 0.018) }); if (S.spill > 0.7) release(); }
     for (let i = 0; i < N; i++) vel[i] += (Math.random() - 0.35) * 260 * dt * Math.exp(-((i - N / 2) ** 2) / 12) * 14;
